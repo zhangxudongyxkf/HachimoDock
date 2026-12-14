@@ -1,0 +1,48 @@
+README.en.md
+  h_29927b9d70e3ed 23,117,125
+README.md
+  h_29927b9d70e3ed 52,162,170
+firmware/README.md
+  h_29927b9d70e3ed 61,65
+firmware/main/pet_p4_input.c
+  h_29927b9d70e3ed 5,222,275,490-519,529-531,1246-1251,1294-1298,1563-1619
+firmware/main/pet_p4_input.h
+  h_29927b9d70e3ed 15
+firmware/main/pet_p4_lcd.c
+  h_29927b9d70e3ed 43,243-246,430-432,437,442-475,491
+firmware/main/pet_p4_lcd.h
+  h_29927b9d70e3ed 40-41
+firmware/protocol.md
+  h_29927b9d70e3ed 1345,1347-1363,1504,1518-1519,1522-1533
+firmware/tests/p4_input_logic_test.py
+  h_29927b9d70e3ed 62,64,68-71,128-130
+firmware/tests/protocol_contract_test.py
+  h_29927b9d70e3ed 1404-1410,2387,2393-2398,2414-2415,2417
+pc/src-tauri/src/lib.rs
+  h_29927b9d70e3ed 5258,17854
+pc/src/DeviceDashboard.jsx
+  h_29927b9d70e3ed 88,121,158,179,368-371
+pc/src/DeviceDashboard.test.js
+  h_29927b9d70e3ed 273,304-305
+pc/src/component-center/button-config.js
+  h_29927b9d70e3ed 130,188,191,194-196
+pc/src/component-center/button-config.test.js
+  h_29927b9d70e3ed 15-16,44
+pc/src/dashboard/screen-toggle-default.test.js
+  h_29927b9d70e3ed 1-62
+pc/src/dashboard/sw3-default.test.js
+  h_29927b9d70e3ed 73
+pc/src/lib/usage-help.js
+  h_29927b9d70e3ed 25-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.13",
+  "base_commit_sha": "afc5394d54606614ea9e0dd78f383d00795d9675",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  }
+}
