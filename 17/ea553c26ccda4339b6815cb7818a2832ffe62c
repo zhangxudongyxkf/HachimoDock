@@ -1,0 +1,20 @@
+firmware/README.md
+  h_29927b9d70e3ed 65
+firmware/main/pet_p4_lcd.c
+  h_29927b9d70e3ed 446-450,452-453,455,462-464,467,470-471,476-477
+firmware/protocol.md
+  h_29927b9d70e3ed 1349-1350,1353
+firmware/tests/protocol_contract_test.py
+  h_29927b9d70e3ed 1406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.13",
+  "base_commit_sha": "17ea553c26ccda4339b6815cb7818a2832ffe62c",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  }
+}
