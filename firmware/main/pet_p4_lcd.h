@@ -37,6 +37,8 @@ esp_err_t pet_p4_lcd_prepare_boot(void);
 esp_err_t pet_p4_lcd_init(void);
 esp_err_t pet_p4_lcd_reveal(void);
 esp_err_t pet_p4_lcd_backlight_status(void);
+bool pet_p4_lcd_screen_off(void);
+esp_err_t pet_p4_lcd_set_screen_off(bool off);
 esp_err_t pet_p4_lcd_keep_awake(void);
 esp_err_t pet_p4_lcd_draw_rgb565(int x, int y, int width, int height, const uint16_t *pixels);
 #if PET_P4_RENDER_LCD_SPLIT_PROBE

@@ -59,11 +59,16 @@ def test_home_back_stops_music_but_navigation_and_realtime_keep_priority(tmp_pat
 #include <string.h>
 typedef struct { char screen_page[24]; unsigned long long last_update_ms; } pet_p4_runtime_state_t;
 typedef struct { char action[40]; } pet_p4_input_binding_t;
-typedef struct { unsigned long long ts_ms; } pet_p4_input_event_t;
+typedef struct { unsigned long long ts_ms; unsigned gesture; } pet_p4_input_event_t;
 typedef void (*pet_p4_send_line_fn)(const char *,void *);
+#define PET_P4_INPUT_GESTURE_REPEAT 8
 static pet_p4_input_binding_t configured;
 static bool conversation;
 static int stops, voice_exits, normal_navigation;
+static bool shim_screen_off;
+static bool pet_p4_lcd_screen_off(void){return shim_screen_off;}
+static int pet_p4_lcd_set_screen_off(bool off){shim_screen_off=off;return 0;}
+static bool pet_p4_miniapp_has_input(const char *event){(void)event;return false;}
 static const pet_p4_input_binding_t *active_binding(const char *event) {
   return !strcmp(event,"button.sw1.long_press") ? &configured : NULL;
 }
@@ -120,6 +125,9 @@ def test_pet_direction_actions_route_by_page_and_voice_scope(tmp_path):
 typedef struct { const char *action; } pet_p4_input_binding_t;
 static int navigation = 9, catalog = 0;
 static bool conversation;
+static bool shim_screen_off;
+static bool pet_p4_lcd_screen_off(void){return shim_screen_off;}
+static int pet_p4_lcd_set_screen_off(bool off){shim_screen_off=off;return 0;}
 static bool pet_p4_conversation_active(const pet_p4_runtime_state_t *s) { (void)s; return conversation; }
 static bool pet_p4_audio_conversation_active(void) { return false; }
 static void pet_p4_lan_select_session(const pet_p4_runtime_state_t *s, int d) { (void)s; navigation = d; }

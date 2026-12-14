@@ -40,6 +40,7 @@ static esp_lcd_panel_io_handle_t g_lcd_io;
 static SemaphoreHandle_t g_refresh_done_sem;
 static esp_err_t g_backlight_status = ESP_ERR_INVALID_STATE;
 static bool g_backlight_revealed;
+static atomic_bool g_screen_off;
 static bool g_forced_backlight_logged;
 static bool g_refresh_callback_logged;
 
@@ -239,6 +240,10 @@ static esp_err_t force_lcd_backlight_gpio(int level) {
   return ESP_OK;
 }
 
+bool pet_p4_lcd_screen_off(void) {
+  return atomic_load_explicit(&g_screen_off, memory_order_relaxed);
+}
+
 esp_err_t pet_p4_lcd_prepare_boot(void) {
   g_backlight_revealed = false;
   g_backlight_status = force_lcd_backlight_gpio(1 - LCD_BACKLIGHT_FORCE_LEVEL);
@@ -422,15 +427,51 @@ bool pet_p4_lcd_save_brightness(int value) {
   if (previous==value) return true;
   nvs_handle_t nvs;
   if (nvs_open("pet_lcd",NVS_READWRITE,&nvs)!=ESP_OK) return false;
-  esp_err_t err=bsp_display_brightness_set(value);
+  // A blanked panel stays dark until the user turns it back on; persist the
+  // new level without lighting the backlight behind their back.
+  esp_err_t err=pet_p4_lcd_screen_off()?ESP_OK:bsp_display_brightness_set(value);
   if (err==ESP_OK) err=nvs_set_u8(nvs,"brightness",(uint8_t)value);
   if (err==ESP_OK) err=nvs_commit(nvs);
   nvs_close(nvs);
   if (err==ESP_OK) atomic_store(&panel_brightness,value);
-  else if (bsp_display_brightness_set(previous)!=ESP_OK) atomic_store(&panel_brightness,-1);
+  else if (!pet_p4_lcd_screen_off() && bsp_display_brightness_set(previous)!=ESP_OK) atomic_store(&panel_brightness,-1);
   return err==ESP_OK;
 }
 #endif
+
+esp_err_t pet_p4_lcd_set_screen_off(bool off) {
+  if (!g_panel_handle || !g_backlight_revealed) return ESP_ERR_INVALID_STATE;
+  if (off == pet_p4_lcd_screen_off()) return ESP_OK;
+  const bool nv3049 = pet_p4_lcd_panel_model() == PET_LCD_PANEL_NV3049;
+  esp_err_t err;
+  if (off) {
+    err = bsp_display_backlight_off();
+    if (err == ESP_OK && !nv3049) {
+      esp_err_t force_err = force_lcd_backlight_gpio(1 - LCD_BACKLIGHT_FORCE_LEVEL);
+      if (force_err != ESP_OK) err = force_err;
+    }
+  } else {
+    int brightness = 50;
+#if PET_P4_SYSTEM_WIFI
+    if (nv3049) brightness = (int)load_brightness();
+#endif
+    err = nv3049 ? bsp_display_brightness_set(brightness) : bsp_display_backlight_on();
+    if (err == ESP_OK && !nv3049) {
+      err = force_lcd_backlight_gpio(LCD_BACKLIGHT_FORCE_LEVEL);
+    }
+#if PET_P4_SYSTEM_WIFI
+    if (err == ESP_OK && nv3049) atomic_store(&panel_brightness,brightness);
+#endif
+  }
+  if (err == ESP_OK) {
+    atomic_store_explicit(&g_screen_off, off, memory_order_relaxed);
+    g_backlight_status = ESP_OK;
+  } else {
+    ESP_LOGW(TAG, "display %s failed: %s", off ? "blank" : "wake", esp_err_to_name(err));
+    g_backlight_status = err;
+  }
+  return err;
+}
 
 esp_err_t pet_p4_lcd_reveal(void) {
   if (!g_panel_handle) return ESP_ERR_INVALID_STATE;
@@ -447,6 +488,7 @@ esp_err_t pet_p4_lcd_reveal(void) {
   }
   if (g_backlight_status == ESP_OK) {
     g_backlight_revealed = true;
+    atomic_store_explicit(&g_screen_off, false, memory_order_relaxed);
 #if PET_P4_SYSTEM_WIFI
     if (nv3049) atomic_store(&panel_brightness,brightness);
 #endif

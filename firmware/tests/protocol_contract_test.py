@@ -1401,6 +1401,13 @@ def test_p4_runtime_initializes_waveshare_lcd_bsp():
     assert "bsp_display_backlight_off(" in init
     assert "bsp_display_backlight_on(" not in init
     assert "bsp_display_backlight_on(" in function(lcd, "pet_p4_lcd_reveal")
+    assert "bool pet_p4_lcd_screen_off(void)" in lcd
+    toggle = function(lcd, "pet_p4_lcd_set_screen_off")
+    assert "bsp_display_backlight_off(" in toggle
+    assert "bsp_display_backlight_on(" in toggle
+    assert "load_brightness()" in toggle
+    brightness = function(lcd, "pet_p4_lcd_save_brightness")
+    assert "pet_p4_lcd_screen_off()" in brightness
     assert source.index("pet_p4_renderer_render_boot(") < source.index("pet_p4_lcd_reveal()")
     assert "pet_p4_lcd_init()" in source
     assert "debug/lcd" in source
@@ -2377,12 +2384,18 @@ def test_p4_hardware_inputs_are_debounced_persistent_and_configurable():
     assert '"button.sw3.short_press", "page_back"' in input_source
     assert '"button.sw3.long_press", "disabled"' in input_source
     assert '"button.encoder.short_press", "page_enter"' in input_source
-    assert '"button.encoder.long_press", "disabled"' in input_source
+    assert '"button.encoder.long_press", "screen_toggle"' in input_source
     assert '"button.encoder.hold", "disabled"' in input_source
     assert '"knob.rotate_cw", "session_next"' in input_source
     assert '"knob.rotate_ccw", "session_previous"' in input_source
     assert '"joystick.up", "session_previous"' in input_source
     assert '"joystick.down", "session_next"' in input_source
+    assert 'strcmp(binding->action, "screen_toggle") == 0' in input_source
+    assert 'pet_p4_lcd_screen_off()' in input_source
+    assert 'pet_p4_lcd_set_screen_off(false)' in input_source
+    assert 'pet_p4_lcd_set_screen_off(true)' in input_source
+    assert 'PET_P4_INPUT_GESTURE_REPEAT' in input_source
+    assert 'pet_p4_miniapp_has_input(event_name)' in input_source
     assert 'strcmp(binding->action, "session_next") == 0' in input_source
     assert 'strcmp(binding->action, "session_previous") == 0' in input_source
     assert 'center_open ? "main" : "components"' in input_source
@@ -2398,8 +2411,10 @@ def test_p4_hardware_inputs_are_debounced_persistent_and_configurable():
     assert "migrate_v6_config" in input_source
     assert "migrate_v7_config" in input_source
     assert "migrate_v8_config" in input_source
+    assert "migrate_v9_config" in input_source
+    assert "migrate_v10_config" in input_source
     assert "migrate_input_config" in input_source
-    assert "PET_P4_INPUT_CONFIG_VERSION 10" in read_required("main/pet_p4_input.h")
+    assert "PET_P4_INPUT_CONFIG_VERSION 11" in read_required("main/pet_p4_input.h")
     assert "center_binding" not in input_source
     assert '"page_toggle"' in input_source
     assert '"page_enter"' in input_source

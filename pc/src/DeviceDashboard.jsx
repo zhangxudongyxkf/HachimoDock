@@ -85,7 +85,7 @@ export const DEFAULT_BUTTON_ACTIONS = {
   p4_sw3_short: "page_back",
   p4_sw3_long: "system_settings",
   p4_encoder_press: "page_enter",
-  p4_encoder_long: "disabled",
+  p4_encoder_long: "screen_toggle",
   p4_encoder_cw: "nav_right",
   p4_encoder_ccw: "nav_left",
   p4_joystick_up: "session_previous",
@@ -118,6 +118,7 @@ export const BUTTON_FUNCTION_OPTIONS = [
   { id: "session_clear", label: "清空主页会话", detail: "清除设备主页当前显示的全部会话；新会话或新活动会自动重新显示。" },
   { id: "dsh_interrupt", label: "打断 DSH 当前任务", detail: "仅在跟随 DeepSeek Harness 时可用：取消当前正在执行的回合。" },
   { id: "component_center", label: "切换宠物/组件", detail: "切换宠物界面和组件列表；组件运行时请先返回。" },
+  { id: "screen_toggle", label: "息屏开关", detail: "关闭或重新点亮设备屏幕；不会切换页面，也不会停止正在播放的组件。" },
   { id: "system_settings", label: "打开系统设置", detail: "从宠物首页或组件列表打开设备设置。" },
   { id: "page_enter", label: "确认", detail: "发送语音输入的文字，或打开选中的组件；组件内按其玩法操作。" },
   { id: "page_back", label: "返回（取消）", detail: "取消当前选择，或从当前组件返回上一级。" },
@@ -154,6 +155,7 @@ const P4_CUSTOM_ACTION_OPTIONS = [
   "session_clear",
   "dsh_interrupt",
   "component_center",
+  "screen_toggle",
   "system_settings",
   "page_enter",
   "page_back",
@@ -174,7 +176,7 @@ export const P4_BUTTON_CONTROL_ROWS = [
   { id: "p4_encoder_ccw", controlId: "p4_joystick", label: "摇杆向左", event: "knob.rotate_ccw", defaultAction: "nav_left", actionOptions: P4_CUSTOM_ACTION_OPTIONS, supportsValue: true },
   { id: "p4_encoder_cw", controlId: "p4_joystick", label: "摇杆向右", event: "knob.rotate_cw", defaultAction: "nav_right", actionOptions: P4_CUSTOM_ACTION_OPTIONS, supportsValue: true },
   { id: "p4_encoder_press", controlId: "p4_joystick", label: "摇杆中按短按", event: "button.encoder.short_press", defaultAction: "page_enter", actionOptions: P4_CUSTOM_ACTION_OPTIONS, supportsValue: true },
-  { id: "p4_encoder_long", controlId: "p4_joystick", label: "摇杆中按长按", event: "button.encoder.long_press", holdEvent: "button.encoder.hold", voiceTriggerId: "encoder_button.hold", defaultAction: "disabled", voiceFallbackAction: "disabled", actionOptions: ["voice_ptt", ...P4_CUSTOM_ACTION_OPTIONS, "voice_key_forward"], supportsValue: true },
+  { id: "p4_encoder_long", controlId: "p4_joystick", label: "摇杆中按长按", event: "button.encoder.long_press", holdEvent: "button.encoder.hold", voiceTriggerId: "encoder_button.hold", defaultAction: "screen_toggle", voiceFallbackAction: "disabled", actionOptions: ["voice_ptt", ...P4_CUSTOM_ACTION_OPTIONS, "voice_key_forward"], supportsValue: true },
 ];
 
 const LEGACY_P4_DEFAULT_BUTTON_ACTIONS = {
@@ -363,8 +365,10 @@ function normalizeVoiceConfig(value = {}) {
   const storedButtonModelVersion = Number(value.buttonModelVersion || 0);
   const migrateLegacyP4Defaults = storedButtonModelVersion !== DEVICE_BUTTON_CONFIG_MODEL_VERSION
     && Object.keys(incoming).some((key) => key.startsWith("p4_"));
-  const previousP4Defaults = storedButtonModelVersion === 9
-    ? { ...DEFAULT_BUTTON_ACTIONS, p4_encoder_ccw: "session_previous", p4_encoder_cw: "session_next" }
+  const previousP4Defaults = storedButtonModelVersion === 10
+    ? { ...DEFAULT_BUTTON_ACTIONS, p4_encoder_long: "disabled" }
+    : storedButtonModelVersion === 9
+    ? { ...DEFAULT_BUTTON_ACTIONS, p4_encoder_long: "disabled", p4_encoder_ccw: "session_previous", p4_encoder_cw: "session_next" }
     : storedButtonModelVersion === 8
     ? P4_V8_DEFAULT_BUTTON_ACTIONS
     : storedButtonModelVersion === 7

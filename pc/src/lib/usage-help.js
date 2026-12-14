@@ -22,8 +22,11 @@ export function buildUsageHelp(rows = [], actions = {}, enabled = true, pending 
       : "可在 Agent 输入框中手动发送，或连接设备后查看确认键设置。",
     chat: chat ? `在宠物界面，${chat}开始聊天；再次执行相同操作结束。` : unbound,
     chatBound: Boolean(chat),
-    sessions: labels("session_previous").length || labels("session_next").length
-      ? `在宠物界面，使用「上一个／下一个」切换会话气泡。${[binding("session_previous"), binding("session_next")].filter(Boolean).join("；")}。`
+    sessions: binding("session_previous") || binding("session_next")
+      ? `在宠物界面，${[
+        binding("session_previous") && `${binding("session_previous")}切换到上一个会话气泡`,
+        binding("session_next") && `${binding("session_next")}切换到下一个会话气泡`,
+      ].filter(Boolean).join("；")}。`
       : unbound,
     component: binding("component_center") ? `${binding("component_center")}，在宠物界面与组件列表之间切换。组件运行时请先返回。` : unbound,
     select: [binding("session_previous") && `${binding("session_previous")}选择上一个`, binding("session_next") && `${binding("session_next")}选择下一个`].filter(Boolean).join("；") || unbound,

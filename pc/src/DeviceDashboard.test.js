@@ -270,7 +270,7 @@ test("ESP32-P4 exposes button presses plus all four joystick directions", () => 
   assert.match(dashboard, /export const DEFAULT_BUTTON_ACTIONS = \{[\s\S]*?p4_sw3_short:\s*"page_back"/);
   assert.match(dashboard, /p4_sw3_long:\s*"system_settings"/);
   assert.match(dashboard, /p4_encoder_press:\s*"page_enter"/);
-  assert.match(dashboard, /p4_encoder_long:\s*"disabled"/);
+  assert.match(dashboard, /p4_encoder_long:\s*"screen_toggle"/);
   assert.match(dashboard, /p4_encoder_cw:\s*"session_next"/);
   assert.match(dashboard, /p4_encoder_ccw:\s*"session_previous"/);
   assert.match(dashboard, /p4_joystick_up:\s*"session_previous"/);
@@ -301,7 +301,8 @@ test("ESP32-P4 exposes button presses plus all four joystick directions", () => 
   assert.doesNotMatch(visibleOptions[1], /继续 Agent|触发当前负一屏|当前组件动作|切换屏幕/);
   assert.doesNotMatch(p4Options[1], /agent_enter|miniapp_screen_tap|miniapp_screen_long_press|miniapp_action|page_toggle/);
   assert.match(dashboard, /p4_encoder_press[\s\S]*defaultAction: "page_enter"/);
-  assert.match(dashboard, /p4_encoder_long[\s\S]*defaultAction: "disabled"[\s\S]*voiceFallbackAction: "disabled"/);
+  assert.match(dashboard, /p4_encoder_long[\s\S]*defaultAction: "screen_toggle"/);
+  assert.match(dashboard, /p4_encoder_long[\s\S]*voiceFallbackAction: "disabled"/);
   assert.match(dashboard, /LEGACY_P4_DEFAULT_BUTTON_ACTIONS/);
   assert.match(dashboard, /P4_V2_DEFAULT_BUTTON_ACTIONS/);
   assert.match(dashboard, /P4_V3_DEFAULT_BUTTON_ACTIONS/);

@@ -5255,6 +5255,7 @@ fn is_allowed_button_config_action(action: &str) -> bool {
             | "page_back"
             | "page_main"
             | "page_app"
+            | "screen_toggle"
             | "disabled"
     )
 }
@@ -17850,6 +17851,7 @@ mod tests {
         assert!(is_allowed_button_config_action("page_enter"));
         assert!(is_allowed_button_config_action("page_back"));
         assert!(is_allowed_button_config_action("page_app"));
+        assert!(is_allowed_button_config_action("screen_toggle"));
         assert!(!is_allowed_button_config_action("page_stats"));
     }
 

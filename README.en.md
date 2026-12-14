@@ -20,7 +20,7 @@ The installed app is named **HachimiDock**. Developer documentation may also cal
 | Ubuntu 24.04 x86_64 | **0.1.293** | [Download Debian package](https://github.com/ai-maker-lab/HachimoDock/releases/download/v0.1.293/HachimiDock_0.1.293_linux-amd64.deb) |
 | Device firmware | **0.7.143-p4-r341 / R341** | Included in the desktop client · [Four-board OTA bundle](https://github.com/ai-maker-lab/HachimoDock/releases/download/v0.1.293/HachimiDock_0.1.293_OTA.zip) |
 
-Follow up to three Agents with one pet. On the pet screen, move the joystick left or right to switch Agents and up or down to browse session bubbles.
+Follow up to three Agents with one pet. On the pet screen, move the joystick left or right to switch Agents and up or down to browse session bubbles. Press and hold the joystick centre to blank the screen; hold it again to restore it.
 
 Version 0.1.293 fixes missing sessions in custom Codex directories, delayed first sentences in web answers, broken appearance preview fallbacks and misleading firmware update results.
 
@@ -114,7 +114,7 @@ For a new, unflashed board, follow the [complete flashing kit guide](#complete-f
 
 | Default control | Action |
 | --- | --- |
-| SW1 short press / joystick centre | Confirm or enter |
+| SW1 short press / joystick centre short press | Confirm or enter |
 | Hold SW1, then release | Record speech, then append a recognized draft |
 | SW2 short press | Switch between pet and component views; components may assign their own action |
 | SW2 long press | Start or end real-time conversation |
@@ -122,6 +122,7 @@ For a new, unflashed board, follow the [complete flashing kit guide](#complete-f
 | SW3 long press | Open device settings |
 | Joystick left or right | Switch followed Agents on the pet screen and keep the same appearance, personality and voice |
 | Joystick up or down | Browse the current Agent’s session bubbles on the pet screen |
+| Joystick centre long press | Blank the screen; hold it again to restore it |
 
 Saved mappings take priority over these defaults. For Agent input on macOS, allow the client under **System Settings → Privacy & Security → Accessibility**. If installation is blocked, verify the download source and checksum, then follow the operating system's security prompts; do not disable Gatekeeper for an unknown app.
 

@@ -1342,14 +1342,25 @@ Current Session example:
 }
 ```
 
-In input configuration v10, joystick Left and Right default to `nav_left` and
+In input configuration v11, joystick Left and Right default to `nav_left` and
 `nav_right`. On the pet screen they cycle through the desktop's ordered list of
-up to three followed Agents. Up and Down select a session of the active Agent.
-All Agents share the desktop-selected appearance. USB navigation events include
-the originating Agent and boot identity. On paired Wi-Fi the device reports a
-sequenced selection and the desktop acknowledges it in the session snapshot.
-During voice capture, a pending draft, or realtime conversation, navigation waits
-until the current interaction ends. The component catalog handles directions locally.
+up to three followed Agents. Up and Down select the previous and next session
+of the active Agent. The joystick centre long press defaults to
+`screen_toggle`: it blanks the LCD backlight, and the same gesture restores it.
+The press is handled locally and never becomes a Hold or Session selection,
+including while a conversation is active. Repeated reports from one physical
+hold are ignored. The toggle only controls the backlight; other
+configured gestures keep working while the panel is blanked, and an open
+component's mapping for the same press keeps priority. The system-settings,
+alarm and touch-test pages keep their own use of that press while the screen is
+on. All Agents share the
+desktop-selected appearance. USB navigation events include the originating
+Agent and boot identity. On paired Wi-Fi the device reports a sequenced
+selection and the desktop acknowledges it in the session snapshot. During
+voice capture, a pending draft, or realtime conversation, navigation waits
+until the current interaction ends. The component catalog handles directions
+locally, and the open system-settings page keeps its own joystick navigation
+until it closes.
 
 For the compatibility action IDs `session_previous` and `session_next`, current
 firmware resolves the action inside the visible peer page. On `main` it reports
@@ -1490,7 +1501,7 @@ PC to board:
       {"event":"button.sw3.long_press","action":"disabled","value":""},
       {"event":"button.sw3.hold","action":"disabled","value":""},
       {"event":"button.encoder.short_press","action":"page_enter","value":""},
-      {"event":"button.encoder.long_press","action":"disabled","value":""},
+      {"event":"button.encoder.long_press","action":"screen_toggle","value":""},
       {"event":"button.encoder.hold","action":"disabled","value":""},
       {"event":"knob.rotate_ccw","action":"nav_left","value":""},
       {"event":"knob.rotate_cw","action":"nav_right","value":""},
@@ -1504,18 +1515,22 @@ PC to board:
 Allowed actions are `disabled`, `voice_ptt`, `agent_enter`, `agent_prompt`,
 `nav_left`, `nav_right`, `session_next`, `session_previous`, `session_clear`, `miniapp_screen_tap`,
 `miniapp_screen_long_press`, `component_center`, `miniapp_action`,
-`page_toggle`, `page_enter`, `page_back`, `page_main`, and `page_app`.
+`page_toggle`, `page_enter`, `page_back`, `page_main`, `page_app`, and
+`screen_toggle`.
 The firmware keeps this full set for stored-config and component compatibility.
 Pet Manager's P4 button menu exposes only custom prompt, voice input,
-left/right, previous/next item, clear sessions, pet/component page toggle, confirm, back/cancel,
-and unbound.
+left/right, previous/next item, clear sessions, DSH interrupt, pet/component
+page toggle, screen toggle, system settings, confirm, back/cancel, and unbound.
 
-SW1 short press and joystick center short press both default to `page_enter`:
-they activate the selection and open `app` only from `components`; they do not
-open the catalog from `main`. SW3 short press defaults to the global
-`page_back` path. Center long press defaults to `disabled`; joystick Up/Down
-default to `session_previous`/`session_next`. All remain editable and are
-persisted with the rest of the input map. SW2 short press toggles `main` and
+SW1 short press and the joystick centre short press both default to
+`page_enter`: they activate the selection and open `app` only from
+`components`; they do not open the catalog from `main`. The joystick centre
+long press defaults to `screen_toggle`. SW3 short press defaults to the global
+`page_back` path. Joystick Up and Down default to `session_previous` and
+`session_next`. All remain editable and are persisted with the rest of the
+input map. A stored v10 map that still has the shipped centre-long default of
+`disabled` is migrated once; an explicit custom value on that gesture is
+preserved. SW2 short press toggles `main` and
 `components` in both directions. Other SW short/long gestures
 default to `disabled`, except SW1 long
 press, whose hidden `.hold` transport defaults to `voice_ptt`. Joystick left

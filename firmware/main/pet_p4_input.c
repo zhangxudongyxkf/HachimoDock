@@ -2,6 +2,7 @@
 
 
 #include "pet_p4_input.h"
+#include "pet_p4_lcd.h"
 #include "pet_component_network_device.h"
 #include "pet_p4_wdt_deadlock.h"
 #include "pet_p4_audio.h"
@@ -218,6 +219,7 @@ static bool action_is_allowed(const char *action) {
     "page_app",
     "component_center",
     "miniapp_action",
+    "screen_toggle",
 #if PET_P4_SYSTEM_WIFI
     PET_SETTINGS_ACTION,
 #endif
@@ -270,7 +272,7 @@ static void load_default_config(pet_p4_input_config_t *config) {
 #endif
   add_default_binding(config, "button.sw3.hold", "disabled", "");
   add_default_binding(config, "button.encoder.short_press", "page_enter", "");
-  add_default_binding(config, "button.encoder.long_press", "disabled", "");
+  add_default_binding(config, "button.encoder.long_press", "screen_toggle", "");
   add_default_binding(config, "button.encoder.hold", "disabled", "");
   add_default_binding(config, "knob.rotate_cw", "nav_right", "");
   add_default_binding(config, "knob.rotate_ccw", "nav_left", "");
@@ -485,6 +487,36 @@ static bool migrate_v8_config(pet_p4_input_config_t *config) {
   return true;
 }
 
+static bool migrate_v9_config(pet_p4_input_config_t *config) {
+  if (!config || config->version != 9 || !config_bindings_are_valid(config)) return false;
+
+  // Version 10 splits the former session previous/next rotary defaults into
+  // the current Agent navigation actions. Joystick Up/Down keep selecting
+  // Sessions in this version.
+  migrate_default_binding(config, "knob.rotate_ccw", "session_previous", "", "nav_left", "");
+  migrate_default_binding(config, "knob.rotate_cw", "session_next", "", "nav_right", "");
+  config->version = 10;
+  return true;
+}
+
+static bool migrate_v10_config(pet_p4_input_config_t *config) {
+  if (!config || config->version != 10 || !config_bindings_are_valid(config)) return false;
+
+  // Version 11 moves the shipped joystick-centre long press from Unbound to
+  // the screen toggle. Rewrite only the exact v10 default so an explicit
+  // mapping on that gesture remains intact.
+  migrate_default_binding(
+    config,
+    "button.encoder.long_press",
+    "disabled",
+    "",
+    "screen_toggle",
+    ""
+  );
+  config->version = PET_P4_INPUT_CONFIG_VERSION;
+  return true;
+}
+
 static bool migrate_input_config(pet_p4_input_config_t *config) {
   if (!config) return false;
   if (config->version == 2 && !migrate_v2_config(config)) return false;
@@ -494,11 +526,9 @@ static bool migrate_input_config(pet_p4_input_config_t *config) {
   if (config->version == 6 && !migrate_v6_config(config)) return false;
   if (config->version == 7 && !migrate_v7_config(config)) return false;
   if (config->version == 8 && !migrate_v8_config(config)) return false;
-  if (config->version != 9 || !config_bindings_are_valid(config)) return false;
-  migrate_default_binding(config, "knob.rotate_ccw", "session_previous", "", "nav_left", "");
-  migrate_default_binding(config, "knob.rotate_cw", "session_next", "", "nav_right", "");
-  config->version = PET_P4_INPUT_CONFIG_VERSION;
-  return true;
+  if (config->version == 9 && !migrate_v9_config(config)) return false;
+  if (config->version == 10 && !migrate_v10_config(config)) return false;
+  return config->version == PET_P4_INPUT_CONFIG_VERSION && config_bindings_are_valid(config);
 }
 
 static esp_err_t persist_config(const pet_p4_input_config_t *config) {
@@ -1213,6 +1243,12 @@ static bool handle_approval_input(
   char request_id[PET_P4_APPROVAL_REQUEST_ID_MAX] = {0};
   bool allow = false;
   if (!state || !event || !state->approval_active) return false;
+  if (pet_p4_lcd_screen_off() && event->gesture == PET_P4_INPUT_GESTURE_SHORT_PRESS) {
+    // Never leave the user deciding an invisible permission prompt. The first
+    // press restores the panel and the modal remains pending for the next one.
+    (void) pet_p4_lcd_set_screen_off(false);
+    return true;
+  }
   if (event->gesture == PET_P4_INPUT_GESTURE_HOLD_END && state->session_voice_active) {
     /* A voice hold that began before the modal must not leave capture running
      * now that its release is swallowed by the modal. */
@@ -1255,6 +1291,11 @@ static bool apply_local_action(
 ) {
   if (!binding || strcmp(binding->action, "disabled") == 0) return true;
   if (!state) return false;
+  if (strcmp(binding->action, "screen_toggle") == 0) {
+    (void) pet_p4_lcd_set_screen_off(!pet_p4_lcd_screen_off());
+    state->last_update_ms = ts_ms;
+    return true;
+  }
   if (strcmp(binding->action, "session_clear") == 0) {
     memset(state->session_queue, 0, sizeof(state->session_queue));
     state->session_queue_count = 0;
@@ -1519,6 +1560,63 @@ static void dispatch_binding_event(
   const char *gesture
 ) {
   const pet_p4_input_binding_t *binding = active_binding(event_name);
+  bool allow_screen_toggle = true;
+#if PET_P4_SYSTEM_WIFI
+  // Settings owns its navigation gestures while the modal page is open.
+  allow_screen_toggle = !pet_settings_active(state);
+#endif
+#if PET_P4_EVENTS
+  if (state && !strcmp(state->screen_page, PET_ALARM_PAGE)) allow_screen_toggle = false;
+#endif
+  if (state && !strcmp(state->screen_page, "touch_test")) allow_screen_toggle = false;
+  const bool screen_off = pet_p4_lcd_screen_off();
+  const bool screen_toggle_action = binding
+    && strcmp(binding->action, "screen_toggle") == 0;
+  bool component_owns_toggle = false;
+  if (screen_toggle_action && state && !strcmp(state->screen_page, "app")) {
+    // An open component keeps the mapping it declared for this gesture.
+    component_owns_toggle = pet_p4_miniapp_has_input(event_name);
+  }
+  if (screen_off && screen_toggle_action) {
+    // The same configured gesture that blanked the panel restores it. Consume
+    // the press and its repeats so the hidden page never changes underneath.
+    if (event->gesture != PET_P4_INPUT_GESTURE_REPEAT) {
+      (void) pet_p4_lcd_set_screen_off(false);
+      if (state) state->last_update_ms = event->ts_ms;
+      send_input_event(
+        state,
+        send_line,
+        ctx,
+        event,
+        event_name,
+        gesture,
+        binding,
+        "screen_toggle",
+        true
+      );
+    }
+    return;
+  }
+  if (!screen_off && allow_screen_toggle && screen_toggle_action
+      && !component_owns_toggle) {
+    // Repeats belong to the same physical hold that already blanked the panel.
+    if (event->gesture != PET_P4_INPUT_GESTURE_REPEAT) {
+      (void) pet_p4_lcd_set_screen_off(true);
+      if (state) state->last_update_ms = event->ts_ms;
+      send_input_event(
+        state,
+        send_line,
+        ctx,
+        event,
+        event_name,
+        gesture,
+        binding,
+        "screen_toggle",
+        true
+      );
+    }
+    return;
+  }
   if (pet_p4_conversation_active(state)) {
     // The realtime mode owns input: never move/confirm/send into an Agent session.
     if (binding && (!strcmp(binding->action, "realtime_chat") || !strcmp(binding->action, "page_back"))) {
