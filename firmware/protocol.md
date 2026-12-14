@@ -1346,10 +1346,11 @@ In input configuration v11, joystick Left and Right default to `nav_left` and
 `nav_right`. On the pet screen they cycle through the desktop's ordered list of
 up to three followed Agents. Up and Down select the previous and next session
 of the active Agent. The joystick centre long press defaults to
-`screen_toggle`: it blanks the LCD backlight, and the same gesture restores it.
+`screen_toggle`: it gates the LCD panel output and turns off the backlight
+where the board supports it; the same gesture restores both.
 The press is handled locally and never becomes a Hold or Session selection,
 including while a conversation is active. Repeated reports from one physical
-hold are ignored. The toggle only controls the backlight; other
+hold are ignored. The toggle only affects the display; other
 configured gestures keep working while the panel is blanked, and an open
 component's mapping for the same press keeps priority. The system-settings,
 alarm and touch-test pages keep their own use of that press while the screen is

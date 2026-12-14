@@ -1403,6 +1403,7 @@ def test_p4_runtime_initializes_waveshare_lcd_bsp():
     assert "bsp_display_backlight_on(" in function(lcd, "pet_p4_lcd_reveal")
     assert "bool pet_p4_lcd_screen_off(void)" in lcd
     toggle = function(lcd, "pet_p4_lcd_set_screen_off")
+    assert "esp_lcd_panel_disp_on_off(g_panel_handle, !off)" in toggle
     assert "bsp_display_backlight_off(" in toggle
     assert "bsp_display_backlight_on(" in toggle
     assert "load_brightness()" in toggle

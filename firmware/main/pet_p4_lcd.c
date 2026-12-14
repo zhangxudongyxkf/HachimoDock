@@ -443,31 +443,38 @@ esp_err_t pet_p4_lcd_set_screen_off(bool off) {
   if (!g_panel_handle || !g_backlight_revealed) return ESP_ERR_INVALID_STATE;
   if (off == pet_p4_lcd_screen_off()) return ESP_OK;
   const bool nv3049 = pet_p4_lcd_panel_model() == PET_LCD_PANEL_NV3049;
-  esp_err_t err;
+  // Some fixed-backlight ST7701S assemblies ignore the backlight rail. Always
+  // gate the panel itself first so the visible frame really disappears; the
+  // backlight is an additional power/privacy measure when the board supports it.
+  esp_err_t disp_err = esp_lcd_panel_disp_on_off(g_panel_handle, !off);
+  esp_err_t bl_err;
   if (off) {
-    err = bsp_display_backlight_off();
-    if (err == ESP_OK && !nv3049) {
+    bl_err = bsp_display_backlight_off();
+    if (bl_err == ESP_OK && !nv3049) {
       esp_err_t force_err = force_lcd_backlight_gpio(1 - LCD_BACKLIGHT_FORCE_LEVEL);
-      if (force_err != ESP_OK) err = force_err;
+      if (force_err != ESP_OK) bl_err = force_err;
     }
   } else {
     int brightness = 50;
 #if PET_P4_SYSTEM_WIFI
     if (nv3049) brightness = (int)load_brightness();
 #endif
-    err = nv3049 ? bsp_display_brightness_set(brightness) : bsp_display_backlight_on();
-    if (err == ESP_OK && !nv3049) {
-      err = force_lcd_backlight_gpio(LCD_BACKLIGHT_FORCE_LEVEL);
+    bl_err = nv3049 ? bsp_display_brightness_set(brightness) : bsp_display_backlight_on();
+    if (bl_err == ESP_OK && !nv3049) {
+      bl_err = force_lcd_backlight_gpio(LCD_BACKLIGHT_FORCE_LEVEL);
     }
 #if PET_P4_SYSTEM_WIFI
-    if (err == ESP_OK && nv3049) atomic_store(&panel_brightness,brightness);
+    if (bl_err == ESP_OK && nv3049) atomic_store(&panel_brightness,brightness);
 #endif
   }
+  // Either the panel gate or the backlight is enough to hide the screen.
+  esp_err_t err = disp_err != ESP_OK && bl_err != ESP_OK ? bl_err : ESP_OK;
   if (err == ESP_OK) {
     atomic_store_explicit(&g_screen_off, off, memory_order_relaxed);
     g_backlight_status = ESP_OK;
   } else {
-    ESP_LOGW(TAG, "display %s failed: %s", off ? "blank" : "wake", esp_err_to_name(err));
+    ESP_LOGW(TAG, "display %s failed: panel=%s backlight=%s",
+             off ? "blank" : "wake", esp_err_to_name(disp_err), esp_err_to_name(bl_err));
     g_backlight_status = err;
   }
   return err;
