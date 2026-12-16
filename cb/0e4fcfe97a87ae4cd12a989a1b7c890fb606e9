@@ -1,0 +1,33 @@
+AGENTS.md
+  s_0207e7c4b94bf4::t_33e8ce1b6eb0f4 1,5-35,42-65,67-71,74-88,105-115
+  s_682f420d92f3c8::t_e84cc3e4c052ec 116-118
+  s_682f420d92f3c8::t_2c85decfed3180 72
+  s_682f420d92f3c8::t_cd9b7e0e3471fa 3
+  s_682f420d92f3c8::t_213a3c43605374 36-40
+  s_682f420d92f3c8::t_18082b896db10e 90-104
+  s_682f420d92f3c8::t_d601167f43d7bf 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.15",
+  "base_commit_sha": "cb0e4fcfe97a87ae4cd12a989a1b7c890fb606e9",
+  "prompts": {},
+  "sessions": {
+    "s_0207e7c4b94bf4": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-b7244c45-8ae5-42f1-90dc-3519da62ea04",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>"
+    },
+    "s_682f420d92f3c8": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-2919a322-2213-49ad-96b9-26dd49b6c1e4",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  }
+}
