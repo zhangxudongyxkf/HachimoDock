@@ -15,10 +15,22 @@ import {
 
 export const P4_SESSION_EVENT_POLL_MS = 750;
 export const P4_SESSION_SNAPSHOT_POLL_MS = 5000;
+// DeepSeek Harness has no bus event stream: its lifecycle is only visible in
+// the /agent/sessions snapshot. A five-second snapshot keeps the previous
+// turn's terminal card (and the pet bubble that mirrors it) on screen for up
+// to five seconds after a new turn starts, so poll it at the event cadence.
+// Other Agents publish ordered events and only need the snapshot backstop.
+export const P4_DSH_SESSION_SNAPSHOT_POLL_MS = 1000;
 export const P4_SESSION_EVENT_DISPATCH_GAP_MS = 25;
 export const P4_PENDING_EVENT_LIMIT = 100;
 
 let lastFeedContact = { agentId: "", at: -Infinity };
+
+export function sessionSnapshotPollMs(agentId) {
+  return agentId === "deepseek-harness"
+    ? P4_DSH_SESSION_SNAPSHOT_POLL_MS
+    : P4_SESSION_SNAPSHOT_POLL_MS;
+}
 
 export function agentSessionFeedFresh(agentId, maxAgeMs = 9000) {
   return lastFeedContact.agentId === agentId && performance.now() - lastFeedContact.at < maxAgeMs;
@@ -200,6 +212,7 @@ export function useAgentSessionFeed({ agentId, displayEnabled, clearedAt }) {
     let draining = false;
     const pendingEvents = [];
     const ctl = new AbortController();
+    const snapshotPollMs = sessionSnapshotPollMs(agentId);
 
     const applyEvent = event => {
       snapshotEvents?.add(event.session.id);
@@ -312,7 +325,7 @@ export function useAgentSessionFeed({ agentId, displayEnabled, clearedAt }) {
       snapshotTimer = setTimeout(async () => {
         await refreshSnapshot();
         if (!cancelled) scheduleSnapshotRefresh();
-      }, P4_SESSION_SNAPSHOT_POLL_MS);
+      }, snapshotPollMs);
     };
 
     void refreshSnapshot().then(() => {

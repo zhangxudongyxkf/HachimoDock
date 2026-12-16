@@ -2,10 +2,14 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   AGENT_SESSION_FEED_INITIAL_STATE,
   agentSessionFeedReducer,
+  P4_DSH_SESSION_SNAPSHOT_POLL_MS,
   P4_PENDING_EVENT_LIMIT,
+  P4_SESSION_SNAPSHOT_POLL_MS,
+  sessionSnapshotPollMs,
   dispatchSessionTurn,
   queueSessionEvents,
 } from "./useAgentSessionFeed.js";
@@ -19,6 +23,17 @@ function reduce(state, action) {
     ...action,
   });
 }
+
+test("DSH snapshots poll at the event cadence because it has no event stream", () => {
+  assert.equal(sessionSnapshotPollMs("deepseek-harness"), P4_DSH_SESSION_SNAPSHOT_POLL_MS);
+  assert.equal(sessionSnapshotPollMs("codex"), P4_SESSION_SNAPSHOT_POLL_MS);
+  assert.ok(P4_DSH_SESSION_SNAPSHOT_POLL_MS < P4_SESSION_SNAPSHOT_POLL_MS);
+  const source = readFileSync(new URL("./useAgentSessionFeed.js", import.meta.url), "utf8");
+  // The refresh timer must consume the per-Agent interval. Scheduling the
+  // generic constant here would put DSH back on the five-second backstop.
+  assert.match(source, /const snapshotPollMs = sessionSnapshotPollMs\(agentId\);/);
+  assert.match(source, /\}, snapshotPollMs\);/);
+});
 
 test("a tail completion and user attention bypass unrelated events, preserving their prerequisites", () => {
   const pending = [], applied = [];
