@@ -1,0 +1,38 @@
+pc/src-tauri/src/superagent_data.rs
+  h_29927b9d70e3ed 8,24,30-33,70-185,191-197,200,202-204,206-224,450-451,460,489-501
+  s_55af3d2fee7329::t_34a970303edbad 1-7,9-23,25-29,34-69,186-190,198-199,201,205,225-449,452-459,461-488,502-550
+pc/skills/petui/scripts/local_telemetry_sources.json
+  h_29927b9d70e3ed 20-24
+pc/src-tauri/src/component_app.rs
+  h_29927b9d70e3ed 1208
+pc/src-tauri/src/lib.rs
+  h_29927b9d70e3ed 79
+pc/src-tauri/src/local_telemetry.rs
+  h_29927b9d70e3ed 115-119
+pc/src-tauri/src/local_widget_data.rs
+  h_29927b9d70e3ed 57,298,324,337,349,377-387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.15",
+  "base_commit_sha": "19c0422f3ba62a570f8d611ddf6bcb160843ae8f",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>",
+      "overridden": {
+        "s_55af3d2fee7329": 168
+      }
+    }
+  },
+  "sessions": {
+    "s_55af3d2fee7329": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-358d2b67-feea-4dc0-9f47-652235aa15a6",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  }
+}
