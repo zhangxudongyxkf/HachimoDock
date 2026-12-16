@@ -17,5 +17,10 @@
       "previous",
       "next"
     ]
+  },
+  "superagent.tickets": {
+    "actions": [
+      "refresh"
+    ]
   }
 }

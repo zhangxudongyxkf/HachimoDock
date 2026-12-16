@@ -1205,7 +1205,7 @@ pub(crate) fn wifi_data_refresh_event(event:&Value,scope:crate::lan_agent::runti
     refresh_event(event,Some(scope),None);
 }
 pub(crate) fn refresh_source(source:&str)->bool{
-    matches!(source,"agent.usage"|"computer.status"|"todos.upcoming") || source.starts_with("fetch.") && source.len()<=47
+    matches!(source,"agent.usage"|"computer.status"|"todos.upcoming"|"superagent.tickets") || source.starts_with("fetch.") && source.len()<=47
 }
 fn refresh_event(event:&Value,wifi:Option<crate::lan_agent::runtime_events::Scope>,connection:Option<u64>){
     let Some(h)=HOST.get()else{return;};

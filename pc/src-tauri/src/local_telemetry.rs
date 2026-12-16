@@ -112,6 +112,11 @@ pub fn snapshot(source: &str, selection: &mut u8, now: i64, action: Option<&str>
             }
             accounts::managed_snapshot(selection, now, action)
         },
+        "superagent.tickets" => Ok(if action == Some("refresh") {
+            crate::superagent_data::refresh_values()
+        } else {
+            crate::superagent_data::values()
+        }),
         _ => Err("本机数据源的适配器不可用".into()),
     }
 }

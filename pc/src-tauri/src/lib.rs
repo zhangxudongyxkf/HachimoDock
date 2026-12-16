@@ -76,6 +76,7 @@ mod media_catalog;
 mod media_dns;
 mod media_codec;
 mod local_widget_data;
+mod superagent_data;
 mod hotkeys;
 mod keep_awake;
 mod auth_provider;

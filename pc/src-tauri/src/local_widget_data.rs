@@ -54,6 +54,7 @@ pub fn local_widget_snapshot(source: String) -> Result<DataSnapshot, String> {
         "stocks.watchlist" => crate::stock_quotes::preview_snapshot(),
         "location.current" => Ok(crate::shared_location::snapshot()),
         "todos.upcoming" => Ok(crate::todos::snapshot()),
+        "superagent.tickets" => Ok(crate::superagent_data::refresh()),
         other if crate::auth_provider::is_source(other) => crate::auth_provider::snapshot(other),
         _ => Err("不支持的数据源".into()),
     }
@@ -294,6 +295,7 @@ fn todo_due(last: Option<&(Route, Instant, serde_json::Value)>, route: &Route,
 }
 
 pub fn start(usb: crate::usb_serial::UsbSerialManager, data_dir: PathBuf) {
+    crate::superagent_data::start();
     let providers_usb = usb.clone();
     // Provider HTTP deadlines must not stall the local sampler or expiry updates.
     std::thread::Builder::new()
@@ -319,6 +321,7 @@ pub fn start(usb: crate::usb_serial::UsbSerialManager, data_dir: PathBuf) {
             let mut sampler = Sampler::new(data_dir);
             let mut todo_sent = None;
             let mut usage_sent = None;
+            let mut tickets_sent = None;
             let mut location_sent: Option<(Route, Instant, String)> = None;
             let mut last_sampled: Option<Instant> = None;
             loop {
@@ -331,6 +334,7 @@ pub fn start(usb: crate::usb_serial::UsbSerialManager, data_dir: PathBuf) {
                     location_sent = None;
                     todo_sent = None;
                     usage_sent = None;
+                    tickets_sent = None;
                     continue;
                 }
                 let sample = sampler.sample(target.as_ref().and_then(Target::wifi_address));
@@ -342,6 +346,7 @@ pub fn start(usb: crate::usb_serial::UsbSerialManager, data_dir: PathBuf) {
                     location_sent = None;
                     todo_sent = None;
                     usage_sent = None;
+                    tickets_sent = None;
                     continue;
                 };
                 if let Ok(mut payload) = serde_json::to_value(sample) {
@@ -367,6 +372,17 @@ pub fn start(usb: crate::usb_serial::UsbSerialManager, data_dir: PathBuf) {
                     if todo_due(todo_sent.as_ref(), &target.route, Instant::now(), &payload, ttl_ms) {
                         todo_sent = target.publish(&usb, &payload).ok()
                             .map(|()| (target.route.clone(), Instant::now(), payload));
+                    }
+                }
+                let tickets = crate::superagent_data::snapshot();
+                if tickets.status != "error" {
+                    let ttl_ms = u64::from(tickets.ttl_ms);
+                    if let Ok(payload) = serde_json::to_value(&tickets) {
+                        if todo_due(tickets_sent.as_ref(), &target.route, Instant::now(), &payload, ttl_ms)
+                            && target.publish(&usb, &payload).is_ok()
+                        {
+                            tickets_sent = Some((target.route.clone(), Instant::now(), payload));
+                        }
                     }
                 }
                 if target.supports_expiry() {
