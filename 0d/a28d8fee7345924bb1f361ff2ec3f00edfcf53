@@ -1,0 +1,57 @@
+pc/src/dashboard/useAgentSessionFeed.js
+  h_29927b9d70e3ed 18-23,29-34,215,328
+pc/src/dashboard/useAgentSessionFeed.test.js
+  h_29927b9d70e3ed 5,9,11-12,27-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.15",
+  "base_commit_sha": "0da28d8fee7345924bb1f361ff2ec3f00edfcf53",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_0207e7c4b94bf4": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-b7244c45-8ae5-42f1-90dc-3519da62ea04",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":13209,"deletions":1278}},
+        "stats_total_additions": 13209,
+        "stats_total_deletions": 1278
+      }
+    },
+    "s_55af3d2fee7329": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-358d2b67-feea-4dc0-9f47-652235aa15a6",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":388,"deletions":2}},
+        "stats_total_additions": 388,
+        "stats_total_deletions": 2
+      }
+    },
+    "s_682f420d92f3c8": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-2919a322-2213-49ad-96b9-26dd49b6c1e4",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":26,"deletions":1}},
+        "stats_total_additions": 26,
+        "stats_total_deletions": 1
+      }
+    }
+  }
+}
