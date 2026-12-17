@@ -354,9 +354,11 @@ export default function ChannelMatrixCard({ children, subtitle, actions, onOpenP
                         ? "当前操控目标"
                         : isFollowed
                           ? "已在跟随队列"
-                          : isDetected
-                            ? "已检测"
-                            : "未检测到客户端或 CLI"}
+                          : agent.builtin
+                            ? "内置跟随目标"
+                            : isDetected
+                              ? "已检测"
+                              : "未检测到客户端或 CLI"}
                     </span>
                   </div>
                 </div>

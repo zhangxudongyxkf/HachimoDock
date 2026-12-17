@@ -26,6 +26,7 @@
           "component_speech_set_pet_voice",
           "music_player_import",
           "local_widget_snapshot",
+          "superagent_follow_snapshot",
           "shared_location_status",
           "shared_location_suggest",
           "shared_location_configure",

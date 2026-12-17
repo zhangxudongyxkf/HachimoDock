@@ -5272,6 +5272,11 @@ async fn set_p4_session_binding(
         .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+fn superagent_follow_snapshot() -> serde_json::Value {
+    superagent_data::follow_snapshot()
+}
+
 fn set_p4_session_binding_blocking(
     input: SetP4SessionBindingInput,
     usb_manager: usb_serial::UsbSerialManager,
@@ -14050,6 +14055,7 @@ pub fn run() {
             component_media::component_extension_request,
             component_app::component_app_request,
             component_voice::component_speech_set_pet_voice,
+            superagent_follow_snapshot,
             music_player::music_player_import,
             local_widget_data::local_widget_snapshot,
             shared_location::shared_location_status,

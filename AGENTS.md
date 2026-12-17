@@ -109,6 +109,15 @@ python -c "import sys; sys.path.insert(0, r'firmware/tests'); import protocol_co
 - 限制：组件最多 8 个 host 变量（当前用 7 个）、字符串 63 字节；data 列表 20 行、标题约 36 字节。
 - 远端脚本 `~/bin/dsh-tickets.py` 不在版本库，且必须只读（`x-orchestrator-request: 1` 调 loopback API）。
 
+### 主屏跟随目标 `superagent`（2026-12-16）
+
+- 客户端把「超级工单」加入跟随主体列表（`agent-appearance-config.js` 的 `builtin` 选项）；主屏按普通 `session/current` 对话卡片显示：汇总卡（待处理数、运行/排队、24h 接单/结束）在前，后面是待处理工单卡（最多 7 张）。
+- 数据出口：`superagent_data.rs::follow_snapshot()` → Tauri 命令 `superagent_follow_snapshot`；前端在 `useAgentSessionFeed.js` 的 `superagent` 分支（2s 轮询）调用，`superagent-follow.js` 负责行映射。切换目标时的初始快照在 `DeviceContext.jsx` 取同一个命令。
+- **新增 Tauri 命令必须加入 `pc/src-tauri/permissions/local-app-commands.json`**，否则 invoke 报 `not allowed by ACL`；本轮曾因此只显示“休息中”而没有卡片，且错误被 UI 静默吞掉。
+- 远端脚本必须输出 `items[].id` 与 `updatedAt`，否则 `follow_snapshot` 因缺少工单 ID 跳过工单卡（2026-12-16 已把远端的 `~/bin/dsh-tickets.py` 更新为带 `id` 的版本）。
+- 固件 `pet_p4_protocol.c` 的 `handle_session_current` 只对 `agent_id == "superagent"` 接受 `idle` 会话卡；`pet_p4_renderer.c` 的连接名称表加“超级工单”。其他 Agent 的 idle 仍不显示。
+- 已验证：客户端选超级工单后，串口截图显示“USB 已连接 · 超级工单”、汇总卡与待审核工单卡；`superagent_follow_snapshot` 返回 summary + ticket 两行。
+
 ## 纪律
 
 - 没跑过的写"没跑"；编译通过不等于功能通过，设备行为要真机确认。

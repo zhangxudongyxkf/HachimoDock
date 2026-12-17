@@ -490,7 +490,7 @@ export function DeviceContextProvider({ binding: bindingProp, onBindingChange, c
         setAgentScan({
           pending: false,
           scannedAt,
-          detectedCount: next.filter((agent) => agent.detected).length,
+          detectedCount: next.filter((agent) => agent.detected && !agent.builtin).length,
           error: "",
         });
         await loadBridgeSelection(next);
@@ -886,7 +886,9 @@ export function DeviceContextProvider({ binding: bindingProp, onBindingChange, c
         const dismissedAt = sourceRoute.current.dismissedBySource[dismissScope];
         let initialSessions = null;
         if (route) {
-          if (active === "workbuddy") {
+          if (active === "superagent") {
+            initialSessions = await invoke("superagent_follow_snapshot").catch(() => null);
+          } else if (active === "workbuddy") {
             initialSessions = workbuddyFollowSnapshot(await fetchAgentSessions(active).catch(async () => {
               const bridge = await invoke("ensure_bridge_runtime", { input: { forceRestart: false } });
               if (!bridge?.running) throw new Error("会话服务尚未就绪，请稍后再切换。");

@@ -7,6 +7,7 @@ use crate::widget_data::{bounded_text, DataRow, DataSnapshot, MAX_ROWS};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     process::{Command, Stdio},
     sync::{Mutex, OnceLock},
@@ -22,6 +23,7 @@ const DEFAULT_COMMAND: &str = "python3 /home/zxd/bin/dsh-tickets.py";
 
 static CACHE: OnceLock<Mutex<Option<(Instant, DataSnapshot)>>> = OnceLock::new();
 static RAW: OnceLock<Mutex<Option<(Instant, Value)>>> = OnceLock::new();
+static SESSION_REVS: OnceLock<Mutex<BTreeMap<String, (String, u64)>>> = OnceLock::new();
 
 fn cache() -> &'static Mutex<Option<(Instant, DataSnapshot)>> {
     CACHE.get_or_init(Default::default)
@@ -29,6 +31,10 @@ fn cache() -> &'static Mutex<Option<(Instant, DataSnapshot)>> {
 
 fn raw_cache() -> &'static Mutex<Option<(Instant, Value)>> {
     RAW.get_or_init(Default::default)
+}
+
+fn session_revs() -> &'static Mutex<BTreeMap<String, (String, u64)>> {
+    SESSION_REVS.get_or_init(Default::default)
 }
 
 /// Starts the background fetcher. It never blocks the UI or the 2s publisher.
@@ -84,6 +90,193 @@ pub fn values() -> Value {
 pub fn refresh_values() -> Value {
     let _ = refresh();
     values()
+}
+
+/// Main-screen follow target projection. One summary row plus up to seven
+/// open tickets, ordered by the remote helper (waiting first). The device
+/// receives normal `session/current` rows with agent id `superagent`.
+pub fn follow_snapshot() -> Value {
+    let raw = raw_cache().lock().ok().and_then(|slot| slot.clone());
+    let doc = raw
+        .filter(|(at, _)| at.elapsed() <= Duration::from_millis(TTL_MS.into()))
+        .map(|(_, doc)| doc);
+    let doc = doc.as_ref().filter(|doc| doc["ok"].as_bool() == Some(true));
+    build_follow_snapshot(doc)
+}
+
+#[derive(Clone)]
+struct FollowSession {
+    id: String,
+    title: String,
+    content: String,
+    state: &'static str,
+    updated_ms: u64,
+}
+
+fn build_follow_snapshot(doc: Option<&Value>) -> Value {
+    let available = doc.is_some_and(|doc| doc["ok"].as_bool() == Some(true));
+    let mut tickets: Vec<FollowSession> = Vec::new();
+    if let Some(doc) = doc {
+        if let Some(items) = doc["items"].as_array() {
+            for item in items.iter().take(7) {
+                let stage = item["stage"].as_str().unwrap_or("");
+                if stage == "ended" {
+                    continue;
+                }
+                let item_id = item["id"].as_str().unwrap_or("").trim();
+                if item_id.is_empty() {
+                    continue;
+                }
+                let action = item["action"].as_str().unwrap_or("");
+                let at = item["updatedAt"].as_str().unwrap_or("");
+                let mut content = stage_label(stage, action).to_string();
+                let time = local_time(at);
+                if !time.is_empty() {
+                    content.push_str(" · 更新 ");
+                    content.push_str(&time);
+                }
+                let raw_title = item["title"].as_str().unwrap_or("").trim();
+                tickets.push(FollowSession {
+                    id: clip(&format!("ticket:{item_id}"), 120),
+                    title: clip(
+                        if raw_title.is_empty() {
+                            "未命名工单"
+                        } else {
+                            raw_title
+                        },
+                        191,
+                    ),
+                    content: clip(&content, 383),
+                    state: match stage {
+                        "person" => "waiting_user",
+                        "working" => "working",
+                        _ => "idle",
+                    },
+                    updated_ms: rfc3339_millis(at),
+                });
+            }
+        }
+    }
+
+    let latest_ticket = tickets.iter().map(|ticket| ticket.updated_ms).max().unwrap_or(0);
+    let summary = if available {
+        let doc = doc.expect("checked available");
+        let paused = doc["paused"].as_bool() == Some(true);
+        let waiting = doc["waiting"].as_i64().unwrap_or(0).max(0);
+        let running = doc["running"].as_i64().unwrap_or(0).max(0);
+        let queued = doc["queued"].as_i64().unwrap_or(0).max(0);
+        let accepted = doc["accepted"].as_i64().unwrap_or(0).max(0);
+        let ended24 = doc["ended24"].as_i64().unwrap_or(0).max(0);
+        let worker_error = doc["worker"].as_str() == Some("error");
+        let word = if paused {
+            "已暂停"
+        } else if running > 0 {
+            "执行中"
+        } else if queued > 0 {
+            "排队中"
+        } else {
+            "空闲"
+        };
+        let mut content = format!(
+            "{word} · 运行 {running} · 排队 {queued} · 24h 接单 {accepted} · 结束 {ended24}"
+        );
+        if worker_error {
+            content.push_str(" · 异常");
+        }
+        FollowSession {
+            id: "summary".into(),
+            title: clip(&format!("超级工单 · 待处理 {waiting}"), 191),
+            content: clip(&content, 383),
+            state: if paused {
+                "idle"
+            } else if waiting > 0 {
+                "waiting_user"
+            } else if running > 0 || queued > 0 {
+                "working"
+            } else {
+                "idle"
+            },
+            updated_ms: latest_ticket,
+        }
+    } else {
+        FollowSession {
+            id: "summary".into(),
+            title: "超级工单 · 等待数据".into(),
+            content: "等待数据".into(),
+            state: "idle",
+            updated_ms: 0,
+        }
+    };
+
+    let mut sessions = Vec::with_capacity(tickets.len() + 1);
+    sessions.push(summary);
+    sessions.extend(tickets);
+
+    let mut guard = session_revs().lock().ok();
+    let mut next_revs = BTreeMap::new();
+    let mut device_sessions = Vec::with_capacity(sessions.len());
+    let mut rows = Vec::with_capacity(sessions.len());
+    let mut active_ids = Vec::new();
+    let first_title = sessions.first().map(|session| session.title.clone()).unwrap_or_default();
+    for session in sessions {
+        let fingerprint = format!(
+            "{}\u{1f}{}\u{1f}{}",
+            session.title, session.content, session.state
+        );
+        let previous = guard.as_ref().and_then(|map| map.get(&session.id));
+        let revision = match previous {
+            Some((seen, revision)) if *seen == fingerprint => *revision,
+            Some((_, revision)) => revision.saturating_add(1).max(1),
+            None => 1,
+        };
+        next_revs.insert(session.id.clone(), (fingerprint, revision));
+        if matches!(
+            session.state,
+            "waiting_user" | "working" | "thinking" | "tool_running" | "speaking"
+        ) {
+            active_ids.push(session.id.clone());
+        }
+        device_sessions.push(json!({
+            "id": session.id,
+            "title": session.title,
+            "content": session.content,
+            "state": session.state,
+            "transitionRevision": revision,
+            "terminalRemainingMs": 0,
+        }));
+        rows.push(json!({
+            "id": session.id,
+            "name": session.title,
+            "displayTitle": session.title,
+            "summary": session.content,
+            "displayContent": session.content,
+            "state": session.state,
+            "statusUpdatedAt": session.updated_ms,
+            "lastModified": session.updated_ms,
+            "transitionRevision": revision,
+        }));
+    }
+    if let Some(map) = guard.as_mut() {
+        **map = next_revs;
+    }
+
+    json!({
+        "agentId": "superagent",
+        "sessionId": "auto",
+        "title": first_title,
+        "count": device_sessions.len(),
+        "index": if device_sessions.is_empty() { 0 } else { 1 },
+        "displayEnabled": true,
+        "sessions": device_sessions,
+        "activeSessionIds": active_ids,
+        "rows": rows,
+    })
+}
+
+fn rfc3339_millis(value: &str) -> u64 {
+    chrono::DateTime::parse_from_rfc3339(value)
+        .map(|at| at.timestamp_millis().max(0) as u64)
+        .unwrap_or(0)
 }
 
 fn empty_values() -> Value {
@@ -546,5 +739,55 @@ mod tests {
         assert!(!valid_host(""));
         assert!(valid_command("python3 /home/zxd/bin/dsh-tickets.py"));
         assert!(!valid_command(""));
+    }
+
+    #[test]
+    fn follow_snapshot_keeps_summary_first_and_maps_ticket_states() {
+        let doc = json!({
+            "ok": true,
+            "waiting": 2,
+            "running": 1,
+            "queued": 1,
+            "accepted": 5,
+            "ended24": 7,
+            "paused": false,
+            "worker": "ok",
+            "items": [
+                {"id": "a", "title": "待审核", "action": "review", "stage": "person",
+                 "updatedAt": "2026-12-16T09:20:00Z"},
+                {"id": "b", "title": "执行中", "action": "", "stage": "working",
+                 "updatedAt": "2026-12-16T09:10:00Z"},
+                {"id": "c", "title": "空闲", "action": "", "stage": "idle",
+                 "updatedAt": "2026-12-16T09:00:00Z"},
+                {"id": "d", "title": "结束", "action": "", "stage": "ended",
+                 "updatedAt": "2026-12-16T08:00:00Z"}
+            ]
+        });
+        let snapshot = build_follow_snapshot(Some(&doc));
+        let sessions = snapshot["sessions"].as_array().unwrap();
+        assert_eq!(sessions.len(), 4);
+        assert_eq!(sessions[0]["id"], "summary");
+        assert_eq!(sessions[0]["state"], "waiting_user");
+        assert!(sessions[0]["title"].as_str().unwrap().contains("待处理 2"));
+        assert!(sessions[0]["content"].as_str().unwrap().contains("24h 接单 5 · 结束 7"));
+        assert_eq!(sessions[1]["id"], "ticket:a");
+        assert_eq!(sessions[1]["state"], "waiting_user");
+        assert_eq!(sessions[2]["state"], "working");
+        assert_eq!(sessions[3]["state"], "idle");
+        assert_eq!(snapshot["activeSessionIds"].as_array().unwrap().len(), 3);
+        let rows = snapshot["rows"].as_array().unwrap();
+        assert_eq!(rows[0]["displayTitle"], sessions[0]["title"]);
+        assert_eq!(rows[1]["displayContent"], sessions[1]["content"]);
+    }
+
+    #[test]
+    fn follow_snapshot_without_data_stays_on_a_waiting_summary() {
+        let snapshot = build_follow_snapshot(None);
+        let sessions = snapshot["sessions"].as_array().unwrap();
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0]["id"], "summary");
+        assert_eq!(sessions[0]["state"], "idle");
+        assert!(sessions[0]["title"].as_str().unwrap().contains("等待数据"));
+        assert!(snapshot["activeSessionIds"].as_array().unwrap().is_empty());
     }
 }

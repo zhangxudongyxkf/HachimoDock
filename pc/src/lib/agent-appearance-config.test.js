@@ -48,6 +48,7 @@ test("the fixed Agent order lists WorkBuddy first and puts Antigravity after MiM
       "devin",
       "kiro",
       "opencode",
+      "superagent",
     ],
   );
   assert.deepEqual(
@@ -55,6 +56,7 @@ test("the fixed Agent order lists WorkBuddy first and puts Antigravity after MiM
     [
       "WorkBuddy", "ChatGPT（Codex）", "DeepSeek Harness", "MiMo Desktop / MiMoCode",
       "Antigravity", "Claude", "豆包工作", "千问办公", "TRAE", "Qoder", "Cursor", "OpenClaw", "Hermes Agent", "Devin", "Kiro", "OpenCode",
+      "超级工单",
     ],
   );
   assert.equal(

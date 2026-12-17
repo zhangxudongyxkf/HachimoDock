@@ -1,6 +1,7 @@
 
 
 import { useEffect, useMemo, useReducer, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { isActiveDeviceSession, isImplicitTerminalDeviceSession, isTerminalDeviceSession } from "../lib/session-display.js";
 import {
   fetchAgentSessionEvents,
@@ -12,6 +13,7 @@ import {
   mergeP4SessionEvent,
   mergeP4SessionSnapshot,
 } from "../lib/p4-session-service.js";
+import { SUPERAGENT_FOLLOW_ID, superagentFollowRows } from "../lib/superagent-follow.js";
 
 export const P4_SESSION_EVENT_POLL_MS = 750;
 export const P4_SESSION_SNAPSHOT_POLL_MS = 5000;
@@ -21,12 +23,14 @@ export const P4_SESSION_SNAPSHOT_POLL_MS = 5000;
 // to five seconds after a new turn starts, so poll it at the event cadence.
 // Other Agents publish ordered events and only need the snapshot backstop.
 export const P4_DSH_SESSION_SNAPSHOT_POLL_MS = 1000;
+export const P4_SUPERAGENT_SESSION_SNAPSHOT_POLL_MS = 2000;
 export const P4_SESSION_EVENT_DISPATCH_GAP_MS = 25;
 export const P4_PENDING_EVENT_LIMIT = 100;
 
 let lastFeedContact = { agentId: "", at: -Infinity };
 
 export function sessionSnapshotPollMs(agentId) {
+  if (agentId === SUPERAGENT_FOLLOW_ID) return P4_SUPERAGENT_SESSION_SNAPSHOT_POLL_MS;
   return agentId === "deepseek-harness"
     ? P4_DSH_SESSION_SNAPSHOT_POLL_MS
     : P4_SESSION_SNAPSHOT_POLL_MS;
@@ -155,6 +159,20 @@ export function agentSessionFeedReducer(state, action) {
       );
       return nextSessionFeedState(state, action, routingSessions, false);
     }
+    case "replace_superagent": {
+      const rows = Array.isArray(action.value) ? action.value : [];
+      const fingerprint = JSON.stringify(rows);
+      if (state.loaded && state.agentId === action.agentId && state.fingerprint === fingerprint) {
+        return state;
+      }
+      return {
+        sessions: rows,
+        routingSessions: rows,
+        fingerprint,
+        loaded: true,
+        agentId: action.agentId,
+      };
+    }
     case "tick_terminal": {
       const agentId = action.agentId || "";
       if (!state.loaded || state.agentId !== agentId) return state;
@@ -213,6 +231,7 @@ export function useAgentSessionFeed({ agentId, displayEnabled, clearedAt }) {
     const pendingEvents = [];
     const ctl = new AbortController();
     const snapshotPollMs = sessionSnapshotPollMs(agentId);
+    const superagent = agentId === SUPERAGENT_FOLLOW_ID;
 
     const applyEvent = event => {
       snapshotEvents?.add(event.session.id);
@@ -294,6 +313,19 @@ export function useAgentSessionFeed({ agentId, displayEnabled, clearedAt }) {
       const concurrentIds = new Set();
       snapshotEvents = concurrentIds;
       try {
+        if (superagent) {
+          const snapshot = await invoke("superagent_follow_snapshot");
+          if (!cancelled) {
+            lastFeedContact = { agentId, at: performance.now() };
+            const rows = superagentFollowRows(snapshot);
+            dispatch({
+              type: "replace_superagent",
+              agentId,
+              value: displayEnabled ? filterDismissedP4Sessions(rows, clearedAt) : [],
+            });
+          }
+          return;
+        }
         const nextSessions = await fetchAgentSessions(agentId, ctl.signal);
         if (!cancelled && snapshotEvents === concurrentIds) {
           lastFeedContact = { agentId, at: performance.now() };
@@ -331,11 +363,13 @@ export function useAgentSessionFeed({ agentId, displayEnabled, clearedAt }) {
     void refreshSnapshot().then(() => {
       if (!cancelled) scheduleSnapshotRefresh();
     });
-    void pollEvents().then(async () => {
-      // Catch up from the initial cursor, independently of metadata scan time.
-      await pollEvents();
-      if (!cancelled) scheduleEventPoll();
-    });
+    if (!superagent) {
+      void pollEvents().then(async () => {
+        // Catch up from the initial cursor, independently of metadata scan time.
+        await pollEvents();
+        if (!cancelled) scheduleEventPoll();
+      });
+    }
 
     return () => {
       cancelled = true;

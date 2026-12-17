@@ -73,6 +73,12 @@ const AGENT_OPTIONS = [
     label: "OpenCode",
     detail: "通过 OpenCode V2 事件流跟随本地或远程会话状态；暂不支持语音输入",
   },
+  {
+    id: "superagent",
+    label: "超级工单",
+    detail: "跟随远端 superagent 的待处理工单（客户端 SSH 数据源）",
+    builtin: true,
+  },
 ];
 
 export function agentAvailableOnPlatform(id, host = platform) {
@@ -103,7 +109,7 @@ export function normalizeDetectedAgents(agents = []) {
       // Keep product-facing names stable even when an older bridge scan is cached.
       label: option.label,
       detail: detected?.detail || option.detail,
-      detected: Boolean(detected?.detected),
+      detected: option.builtin === true || Boolean(detected?.detected),
     };
   });
 }
@@ -128,7 +134,9 @@ export function pickFirstDetectedAgentId(agents = [], preferredAgentId = "") {
     );
     if (preferred) return preferred.id;
   }
-  return agents.find((agent) => agent.detected && agentAvailableOnPlatform(agent.id))?.id || "";
+  return agents.find(
+    (agent) => agent.detected && !agent.builtin && agentAvailableOnPlatform(agent.id),
+  )?.id || "";
 }
 
 export function defaultAgentAppearanceMap(records = []) {

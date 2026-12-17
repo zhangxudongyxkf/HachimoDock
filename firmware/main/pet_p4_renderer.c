@@ -4581,7 +4581,8 @@ static void draw_common_connection(uint8_t banner, const char *agent) {
   static const struct { const char *id, *name; } names[] = {
     {"codex","Codex"}, {"workbuddy","WorkBuddy"}, {"cursor-agent","Cursor"},
     {"claude-code","Claude"}, {"mimocode","MiMo"}, {"deepseek-harness","DeepSeek"},
-    {"doubao-work","豆包工作"}, {"qianwen-work","千问办公"}, {"trae","TRAE"}, {"qoder","Qoder"}, {"antigravity","Antigravity"}, {"kiro","Kiro"}, {"devin","Devin"}, {"openclaw","OpenClaw"}
+    {"doubao-work","豆包工作"}, {"qianwen-work","千问办公"}, {"trae","TRAE"}, {"qoder","Qoder"}, {"antigravity","Antigravity"}, {"kiro","Kiro"}, {"devin","Devin"}, {"openclaw","OpenClaw"},
+    {"superagent","超级工单"}
   };
   if (banner == PET_CONNECTION_USB || banner == PET_CONNECTION_WIFI || banner == PET_CONNECTION_BLE) {
     for (size_t i = 0; agent && i < sizeof(names)/sizeof(names[0]); ++i)

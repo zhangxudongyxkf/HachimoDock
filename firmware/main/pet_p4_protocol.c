@@ -4277,6 +4277,10 @@ static void handle_session_current(pet_p4_runtime_state_t *state, const cJSON *p
             continue;
           }
         }
+      } else if (!strcmp(agent_id, "superagent")
+                 && !strcmp(candidate.state, "idle")) {
+        /* Keep the ticket follow target's summary and idle ticket rows visible;
+         * ordinary Agent idle snapshots still do not become cards. */
       } else {
         continue;
       }
