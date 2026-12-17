@@ -1,0 +1,52 @@
+AGENTS.md
+  h_29927b9d70e3ed 112-120
+firmware/main/pet_p4_protocol.c
+  h_29927b9d70e3ed 4280-4283
+firmware/main/pet_p4_renderer.c
+  h_29927b9d70e3ed 4584-4585
+pc/src-tauri/permissions/local-app-commands.json
+  h_29927b9d70e3ed 29
+pc/src-tauri/src/lib.rs
+  h_29927b9d70e3ed 5275-5279,14058
+pc/src-tauri/src/superagent_data.rs
+  h_29927b9d70e3ed 10,26,36-39,95-281,743-792
+pc/src/dashboard/ChannelMatrixCard.jsx
+  h_29927b9d70e3ed 357-361
+pc/src/dashboard/useAgentSessionFeed.js
+  h_29927b9d70e3ed 4,16,26,33,162-175,234,316-328,366-372
+pc/src/lib/agent-appearance-config.js
+  h_29927b9d70e3ed 76-81,112,137-139
+pc/src/lib/agent-appearance-config.test.js
+  h_29927b9d70e3ed 51,59
+pc/src/lib/superagent-follow.js
+  h_29927b9d70e3ed 1-47
+pc/src/lib/superagent-follow.test.js
+  h_29927b9d70e3ed 1-51
+pc/src/shell/DeviceContext.jsx
+  h_29927b9d70e3ed 493,889-891
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.15",
+  "base_commit_sha": "140023a0fec15e2256d0d733cea9ddbdd104d083",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_55af3d2fee7329": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-358d2b67-feea-4dc0-9f47-652235aa15a6",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":3}},
+        "stats_total_additions": 3
+      }
+    }
+  }
+}
